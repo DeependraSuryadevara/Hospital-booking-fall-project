@@ -1,25 +1,21 @@
-from typing import Literal, Optional
 import json
 import os
 
 from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Hospital Booking API - Admin part")
+app = FastAPI(title="Hospital Booking API")
 
-# ------------------------------------------------------------
-# 1 · SETTINGS
-# ------------------------------------------------------------
+#FILES
 HOSPITAL_FILE = "hospitals.json"
 DOCTOR_FILE = "doctors.json"
 PATIENT_FILE = "patients.json"
 APPOINTMENT_FILE = "appointments.json"
 
-VALID_ROLES = ["patient", "receptionist", "admin"]
+VALID_ROLES = ["patient", "Doctor", "admin"]
+STATUS_PATTERN = "^(booked|completed|cancelled)$"
 
-# ------------------------------------------------------------
-# 2 · STORAGE
-# ------------------------------------------------------------
+#VARIBALES
 STARTER_HOSPITALS = [
     {"id": 1, "name": "City Care Hospital", "city": "Bengaluru"},
     {"id": 2, "name": "Green Valley Hospital", "city": "Mysuru"},
@@ -53,11 +49,9 @@ def save_data(filename, data):
 
 
 def load_data(filename, starter):
-    # first start: create the file with starter data
     if not os.path.exists(filename):
         save_data(filename, starter)
         return list(starter)
-    # missing or damaged file must not crash the server
     try:
         file = open(filename, "r")
         data = json.load(file)
@@ -177,8 +171,8 @@ def health():
 
 # ---------- HOSPITALS ----------
 @app.get("/hospitals", response_model=list[HospitalOut])
-def list_hospitals(x_role: Optional[str] = Header(default=None),
-                   city: Optional[str] = None):
+def list_hospitals(x_role: str | None = Header(default=None),
+                   city: str | None = None):
     check_admin(x_role)
     result = []
     for h in hospitals:
@@ -188,13 +182,13 @@ def list_hospitals(x_role: Optional[str] = Header(default=None),
 
 
 @app.get("/hospitals/{hospital_id}", response_model=HospitalOut)
-def get_hospital(hospital_id: int, x_role: Optional[str] = Header(default=None)):
+def get_hospital(hospital_id: int, x_role: str | None = Header(default=None)):
     check_admin(x_role)
     return find_hospital(hospital_id)
 
 
 @app.post("/hospitals", response_model=HospitalOut, status_code=201)
-def add_hospital(body: HospitalIn, x_role: Optional[str] = Header(default=None)):
+def add_hospital(body: HospitalIn, x_role: str | None = Header(default=None)):
     check_admin(x_role)
     # same name in the same city cannot be added twice
     for h in hospitals:
@@ -207,7 +201,7 @@ def add_hospital(body: HospitalIn, x_role: Optional[str] = Header(default=None))
 
 
 @app.delete("/hospitals/{hospital_id}", status_code=204)
-def remove_hospital(hospital_id: int, x_role: Optional[str] = Header(default=None)):
+def remove_hospital(hospital_id: int, x_role: str | None = Header(default=None)):
     check_admin(x_role)
     hospital = find_hospital(hospital_id)
     # a hospital that still has doctors cannot be removed
@@ -221,9 +215,9 @@ def remove_hospital(hospital_id: int, x_role: Optional[str] = Header(default=Non
 
 # ---------- DOCTORS ----------
 @app.get("/doctors", response_model=list[DoctorOut])
-def list_doctors(x_role: Optional[str] = Header(default=None),
-                 speciality: Optional[str] = None,
-                 hospital_id: Optional[int] = None):
+def list_doctors(x_role: str | None = Header(default=None),
+                 speciality: str | None = None,
+                 hospital_id: int | None = None):
     check_admin(x_role)
     result = []
     for d in doctors:
@@ -236,15 +230,15 @@ def list_doctors(x_role: Optional[str] = Header(default=None),
 
 
 @app.get("/doctors/{doctor_id}", response_model=DoctorOut)
-def get_doctor(doctor_id: int, x_role: Optional[str] = Header(default=None)):
+def get_doctor(doctor_id: int, x_role: str | None = Header(default=None)):
     check_admin(x_role)
     return find_doctor(doctor_id)
 
 
 @app.post("/doctors", response_model=DoctorOut, status_code=201)
-def add_doctor(body: DoctorIn, x_role: Optional[str] = Header(default=None)):
+def add_doctor(body: DoctorIn, x_role: str | None = Header(default=None)):
     check_admin(x_role)
-    find_hospital(body.hospital_id)  # 404 if the hospital does not exist
+    find_hospital(body.hospital_id) 
     for d in doctors:
         if d["name"].lower() == body.name.lower() and d["hospital_id"] == body.hospital_id:
             raise HTTPException(status_code=409,
@@ -262,7 +256,7 @@ def add_doctor(body: DoctorIn, x_role: Optional[str] = Header(default=None)):
 
 
 @app.delete("/doctors/{doctor_id}", status_code=204)
-def remove_doctor(doctor_id: int, x_role: Optional[str] = Header(default=None)):
+def remove_doctor(doctor_id: int, x_role: str | None = Header(default=None)):
     check_admin(x_role)
     doctor = find_doctor(doctor_id)
     # a doctor with upcoming (booked) appointments cannot be removed
@@ -275,25 +269,21 @@ def remove_doctor(doctor_id: int, x_role: Optional[str] = Header(default=None)):
 
 # ---------- PATIENTS (customer data) ----------
 @app.get("/patients", response_model=list[PatientOut])
-def list_patients(x_role: Optional[str] = Header(default=None)):
+def list_patients(x_role: str | None = Header(default=None)):
     check_admin(x_role)
     return patients
 
 
 @app.get("/patients/{patient_id}", response_model=PatientOut)
-def get_patient(patient_id: int, x_role: Optional[str] = Header(default=None)):
+def get_patient(patient_id: int, x_role: str | None = Header(default=None)):
     check_admin(x_role)
     return find_patient(patient_id)
 
 
-# ---------- HISTORY ----------
-# status=booked    -> appointed, patient has not met the doctor yet
-# status=completed -> appointed and already met
-# status=cancelled -> cancelled
 @app.get("/appointments", response_model=list[AppointmentOut])
-def list_appointments(x_role: Optional[str] = Header(default=None),
-                      status: Optional[Literal["booked", "completed", "cancelled"]] = Query(default=None),
-                      doctor_id: Optional[int] = None):
+def list_appointments(x_role: str | None = Header(default=None),
+                      status: str | None = Query(default=None, pattern=STATUS_PATTERN),
+                      doctor_id: int | None = None):
     check_admin(x_role)
     result = []
     for a in appointments:
@@ -307,7 +297,7 @@ def list_appointments(x_role: Optional[str] = Header(default=None),
 
 @app.get("/patients/{patient_id}/history")
 def patient_history(patient_id: int,
-                    x_role: Optional[str] = Header(default=None)):
+                    x_role: str | None = Header(default=None)):
     check_admin(x_role)
     patient = find_patient(patient_id)
 
@@ -333,7 +323,7 @@ def patient_history(patient_id: int,
 
 
 @app.get("/history")
-def all_patients_history(x_role: Optional[str] = Header(default=None)):
+def all_patients_history(x_role: str | None = Header(default=None)):
     check_admin(x_role)
     result = []
     for p in patients:
