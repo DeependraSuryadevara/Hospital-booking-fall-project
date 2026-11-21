@@ -5,41 +5,32 @@ import datetime
 from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Hospital Booking API - Admin and Doctor parts")
-
-# ------------------------------------------------------------
-# 1 · SETTINGS
-# ------------------------------------------------------------
-# The system has ONE hospital. Its details are fixed here.
-HOSPITAL = {
-    "name": "City Care Hospital",
-    "city": "Bengaluru",
-    "address": "12 MG Road, Bengaluru",
-    "phone": "08012345678",
-}
-
+# SETTING APP AND DIRECTORIES
+app = FastAPI(title="Hospital Booking API")
 DATA_FOLDER = os.path.dirname(os.path.abspath(__file__))
 DOCTOR_FILE = os.path.join(DATA_FOLDER, "doctors.json")
 PATIENT_FILE = os.path.join(DATA_FOLDER, "patients.json")
 APPOINTMENT_FILE = os.path.join(DATA_FOLDER, "appointments.json")
 
+HOSPITAL = {
+    "name": "City Care Hospital",
+    "city": "Bengaluru",
+    "address": "12 MG Road, Bengaluru",
+    "phone": "0101010101",
+}
+
+#VARIABLES
 VALID_ROLES = ["patient", "receptionist", "doctor", "admin"]
 VALID_STATUSES = ["booked", "completed", "cancelled"]
-
-# ------------------------------------------------------------
-# 2 · STORAGE
-# ------------------------------------------------------------
 STARTER_DOCTORS = [
     {"id": 1, "name": "Dr. Anita Rao", "speciality": "Cardiology", "fee": 800},
     {"id": 2, "name": "Dr. Ravi Kumar", "speciality": "Orthopedics", "fee": 600},
     {"id": 3, "name": "Dr. Sneha Iyer", "speciality": "Pediatrics", "fee": 500},
 ]
-
 STARTER_PATIENTS = [
     {"id": 1, "name": "Arjun Shetty", "phone": "9876543210"},
     {"id": 2, "name": "Meera Nair", "phone": "9123456780"},
 ]
-
 STARTER_APPOINTMENTS = [
     {"id": 1, "doctor_id": 1, "patient_id": 1, "date": "2026-11-10",
      "time": "10:00", "status": "completed", "fee": 800},
@@ -49,12 +40,10 @@ STARTER_APPOINTMENTS = [
      "time": "09:30", "status": "booked", "fee": 500},
 ]
 
-
 def save_data(filename, data):
     file = open(filename, "w")
     json.dump(data, file, indent=2)
     file.close()
-
 
 def copy_starter(starter):
     # a real copy, so changing the data never changes the starter lists
@@ -62,7 +51,6 @@ def copy_starter(starter):
     for item in starter:
         result.append(dict(item))
     return result
-
 
 def load_data(filename, starter):
     # first start: create the file with starter data
@@ -83,20 +71,16 @@ def load_data(filename, starter):
         save_data(filename, starting_list)
         return starting_list
 
-
 doctors = load_data(DOCTOR_FILE, STARTER_DOCTORS)
 patients = load_data(PATIENT_FILE, STARTER_PATIENTS)
 appointments = load_data(APPOINTMENT_FILE, STARTER_APPOINTMENTS)
 
 
-# ------------------------------------------------------------
-# 3 · MODELS
-# ------------------------------------------------------------
+#Models
 class DoctorIn(BaseModel):
     name: str = Field(..., min_length=2, max_length=60)
     speciality: str = Field(..., min_length=2, max_length=60)
     fee: int = Field(..., ge=0, le=10000)
-
 
 class DoctorOut(BaseModel):
     id: int
@@ -104,16 +88,13 @@ class DoctorOut(BaseModel):
     speciality: str
     fee: int
 
-
-class FeeIn(BaseModel):
+class FeeIn(BaseModel): # added a feein class to add a maximum limit to fee
     fee: int = Field(..., ge=0, le=10000)
-
 
 class PatientOut(BaseModel):
     id: int
     name: str
     phone: str
-
 
 class AppointmentOut(BaseModel):
     id: int
@@ -124,12 +105,9 @@ class AppointmentOut(BaseModel):
     status: str
     fee: int
 
-
-# ------------------------------------------------------------
-# 4 · HELPERS
-# ------------------------------------------------------------
+#HELPER FUNCTIONS
 def check_role(x_role, allowed):
-    """401 if the role is missing or unknown, 403 if it is not in `allowed`."""
+    # 401 if the role is missing or unknown, 403 if it is not in "allowed"
     if x_role is None or x_role not in VALID_ROLES:
         raise HTTPException(status_code=401,
                             detail="Send the header X-Role with a valid role")
@@ -137,10 +115,8 @@ def check_role(x_role, allowed):
         raise HTTPException(status_code=403,
                             detail="The role '" + x_role + "' is not allowed to do this")
 
-
 def check_admin(x_role):
     check_role(x_role, ["admin"])
-
 
 def check_status(status):
     # ?status= must be one of VALID_STATUSES (422 otherwise)
@@ -148,13 +124,11 @@ def check_status(status):
         raise HTTPException(status_code=422,
                             detail="status must be booked, completed or cancelled")
 
-
 def find_doctor(doctor_id):
     for d in doctors:
         if d["id"] == doctor_id:
             return d
     raise HTTPException(status_code=404, detail="Doctor not found")
-
 
 def find_patient(patient_id):
     for p in patients:
@@ -162,13 +136,11 @@ def find_patient(patient_id):
             return p
     raise HTTPException(status_code=404, detail="Patient not found")
 
-
 def find_appointment(appointment_id):
     for a in appointments:
         if a["id"] == appointment_id:
             return a
     raise HTTPException(status_code=404, detail="Appointment not found")
-
 
 def get_today(today):
     # ?today=2026-12-05 pretends that this is today (for testing)
@@ -180,12 +152,10 @@ def get_today(today):
         raise HTTPException(status_code=422,
                             detail="today must look like 2026-12-05")
 
-
 def check_doctor(x_role, doctor_id):
     # 401 unknown role, 403 not a doctor, 404 no such doctor
     check_role(x_role, ["doctor"])
     return find_doctor(doctor_id)
-
 
 def check_own_appointment(appointment, doctor_id):
     # a doctor may act only on their own appointments
@@ -193,14 +163,12 @@ def check_own_appointment(appointment, doctor_id):
         raise HTTPException(status_code=403,
                             detail="This appointment belongs to another doctor")
 
-
 def next_id(items):
     biggest = 0
     for item in items:
         if item["id"] > biggest:
             biggest = item["id"]
     return biggest + 1
-
 
 def next_doctor_id():
     # also look at appointments, so the id of a removed doctor is never reused
@@ -210,21 +178,15 @@ def next_doctor_id():
             biggest = a["doctor_id"]
     return biggest + 1
 
-
 def doctor_has_booked_appointments(doctor_id):
     for a in appointments:
         if a["doctor_id"] == doctor_id and a["status"] == "booked":
             return True
     return False
 
-
-# ------------------------------------------------------------
-# 5 · ENDPOINTS
-# ------------------------------------------------------------
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
 
 # ---------- HOSPITAL (only one) ----------
 @app.get("/hospital")
