@@ -1,6 +1,2 @@
 # data files are created by the program on first run
-books.json
-members.json
-loans.json
 __pycache__/
-.venv/
