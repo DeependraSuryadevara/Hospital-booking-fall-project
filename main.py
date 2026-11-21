@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 """
 main.py  -  Library Management API  (a COMPLETE small project)
 ================================================================
@@ -41,6 +42,10 @@ TESTING HELP
     PRETEND that today is that date, so that you can test late returns and
     overdue loans without waiting 15 days.
 """
+=======
+from datetime import date
+from typing import Literal, Optional
+>>>>>>> Stashed changes
 import json
 import os
 from datetime import date, timedelta
@@ -49,12 +54,16 @@ from typing import Literal
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+<<<<<<< Updated upstream
 app = FastAPI(
     title="Library Management API",
     description="A complete example project: books, members, loans, two roles, "
                 "rules and data saved in JSON files.",
     version="1.0",
 )
+=======
+app = FastAPI(title="Hospital Booking API - Admin and Doctor parts")
+>>>>>>> Stashed changes
 
 # =====================================================================
 # SECTION 1 - SETTINGS
@@ -65,11 +74,15 @@ LOAN_DAYS = 14          # how long a member may keep a book
 MAX_ACTIVE_LOANS = 3    # how many books one member may hold at once
 FINE_PER_DAY = 2        # rupees for every day a book is returned late
 
+<<<<<<< Updated upstream
 # =====================================================================
 # SECTION 2 - STORAGE (file handling, as in the last class)
 # One JSON file per kind of data. The same two helper functions
 # (load_data and save_data) serve all three files.
 # =====================================================================
+=======
+VALID_ROLES = ["patient", "receptionist", "doctor", "admin"]
+>>>>>>> Stashed changes
 
 # LIBRARY_DATA is an optional setting used only for testing; by default the
 # files sit next to this program, wherever the server is started from.
@@ -183,6 +196,7 @@ class LoanOut(BaseModel):
     fine: int
 
 
+<<<<<<< Updated upstream
 # =====================================================================
 # SECTION 4 - HELPER FUNCTIONS
 # Small functions that the endpoints share. Writing each idea ONCE keeps
@@ -191,6 +205,34 @@ class LoanOut(BaseModel):
 def check_role(x_role, allowed):
     """Stop the request unless the X-Role header is one of the `allowed` roles."""
     if x_role not in ("librarian", "member"):
+=======
+class PatientOut(BaseModel):
+    id: int
+    name: str
+    phone: str
+
+
+class AppointmentOut(BaseModel):
+    id: int
+    doctor_id: int
+    patient_id: int
+    date: str
+    time: str
+    status: str
+    fee: int
+
+
+# doctor part
+class FeeIn(BaseModel):
+    fee: int = Field(..., ge=0, le=10000)
+
+
+# ------------------------------------------------------------
+# 4 · HELPERS
+# ------------------------------------------------------------
+def check_admin(x_role):
+    if x_role is None or x_role not in VALID_ROLES:
+>>>>>>> Stashed changes
         raise HTTPException(status_code=401,
                             detail="Send the header X-Role with the value librarian or member")
     if x_role not in allowed:
@@ -236,6 +278,7 @@ def active_loans_of_book(book_id):
     return count
 
 
+<<<<<<< Updated upstream
 def active_loans_of_member(member_id):
     """How many books this member holds right now."""
     count = 0
@@ -275,14 +318,70 @@ def calculate_fine(due_on, returned_on):
 
 # ---------- health (no role needed) ----------
 @app.get("/health", tags=["system"], summary="Is the server alive?")
+=======
+# ---------- doctor part helpers ----------
+def check_doctor(x_role, doctor_id):
+    # 401 = we do not know who you are, 403 = you are not a doctor
+    if x_role is None or x_role not in VALID_ROLES:
+        raise HTTPException(status_code=401,
+                            detail="Send the header X-Role with a valid role")
+    if x_role != "doctor":
+        raise HTTPException(status_code=403,
+                            detail="Only a doctor may do this")
+    # 404 if this doctor does not exist
+    return find_doctor(doctor_id)
+
+
+def find_appointment(appointment_id):
+    for a in appointments:
+        if a["id"] == appointment_id:
+            return a
+    raise HTTPException(status_code=404, detail="Appointment not found")
+
+
+def check_own_appointment(appointment, doctor_id):
+    # a doctor may act only on their own appointments
+    if appointment["doctor_id"] != doctor_id:
+        raise HTTPException(status_code=403,
+                            detail="This appointment belongs to another doctor")
+
+
+def get_today(today):
+    # ?today=2026-12-05 pretends that this is today (for testing)
+    if today is None:
+        return date.today()
+    try:
+        return date.fromisoformat(today)
+    except ValueError:
+        raise HTTPException(status_code=422,
+                            detail="today must look like 2026-12-05")
+
+
+# ------------------------------------------------------------
+# 5 · ENDPOINTS
+# ------------------------------------------------------------
+@app.get("/health")
+>>>>>>> Stashed changes
 def health():
     return {"status": "ok"}
 
 
+<<<<<<< Updated upstream
 # ---------- books ----------
 # Browsing books needs no role: anyone may look at the catalogue.
 @app.get("/books", response_model=list[BookOut], tags=["books"], summary="List books")
 def list_books(author: str | None = None, only_available: bool = False):
+=======
+# ============================================================
+# ADMIN PART
+# ============================================================
+
+# ---------- HOSPITALS ----------
+@app.get("/hospitals", response_model=list[HospitalOut])
+def list_hospitals(x_role: Optional[str] = Header(default=None),
+                   city: Optional[str] = None):
+    check_admin(x_role)
+>>>>>>> Stashed changes
     result = []
     for book in books:
         if author is not None and author.lower() not in book["author"].lower():
@@ -498,3 +597,183 @@ def stats(today: date | None = None, x_role: str | None = Header(default=None)):
         "total_fines": total_fines,
         "most_borrowed_book_id": most_borrowed,
     }
+<<<<<<< Updated upstream
+=======
+
+
+@app.get("/history")
+def all_patients_history(x_role: Optional[str] = Header(default=None)):
+    check_admin(x_role)
+    result = []
+    for p in patients:
+        completed = 0
+        not_met = 0
+        for a in appointments:
+            if a["patient_id"] == p["id"]:
+                if a["status"] == "completed":
+                    completed += 1
+                elif a["status"] == "booked":
+                    not_met += 1
+        result.append({
+            "patient_id": p["id"],
+            "name": p["name"],
+            "completed_count": completed,
+            "booked_not_met_count": not_met,
+        })
+    return result
+
+
+# ============================================================
+# DOCTOR PART
+# ============================================================
+
+# ---------- DOCTOR: PROFILE ----------
+@app.get("/doctor/{doctor_id}/profile", response_model=DoctorOut)
+def doctor_profile(doctor_id: int,
+                   x_role: Optional[str] = Header(default=None)):
+    doctor = check_doctor(x_role, doctor_id)
+    return doctor
+
+
+@app.patch("/doctor/{doctor_id}/fee", response_model=DoctorOut)
+def doctor_change_fee(doctor_id: int, body: FeeIn,
+                      x_role: Optional[str] = Header(default=None)):
+    doctor = check_doctor(x_role, doctor_id)
+    # old appointments keep the fee they were booked with
+    doctor["fee"] = body.fee
+    save_data(DOCTOR_FILE, doctors)
+    return doctor
+
+
+# ---------- DOCTOR: APPOINTMENTS ----------
+@app.get("/doctor/{doctor_id}/appointments", response_model=list[AppointmentOut])
+def doctor_appointments(doctor_id: int,
+                        x_role: Optional[str] = Header(default=None),
+                        status: Optional[Literal["booked", "completed", "cancelled"]] = Query(default=None),
+                        date_filter: Optional[str] = Query(default=None, alias="date")):
+    check_doctor(x_role, doctor_id)
+    result = []
+    for a in appointments:
+        if a["doctor_id"] != doctor_id:
+            continue
+        if status is not None and a["status"] != status:
+            continue
+        if date_filter is not None and a["date"] != date_filter:
+            continue
+        result.append(a)
+    return result
+
+
+@app.patch("/doctor/{doctor_id}/appointments/{appointment_id}/complete",
+           response_model=AppointmentOut)
+def doctor_complete_appointment(doctor_id: int, appointment_id: int,
+                                x_role: Optional[str] = Header(default=None),
+                                today: Optional[str] = None):
+    check_doctor(x_role, doctor_id)
+    appointment = find_appointment(appointment_id)
+    check_own_appointment(appointment, doctor_id)
+    # rule 1: only a booked appointment can be completed
+    if appointment["status"] != "booked":
+        raise HTTPException(status_code=409,
+                            detail="Only a booked appointment can be completed")
+    # rule 2: a future appointment cannot be completed
+    if date.fromisoformat(appointment["date"]) > get_today(today):
+        raise HTTPException(status_code=409,
+                            detail="This appointment is in the future")
+    appointment["status"] = "completed"
+    save_data(APPOINTMENT_FILE, appointments)
+    return appointment
+
+
+@app.patch("/doctor/{doctor_id}/appointments/{appointment_id}/cancel",
+           response_model=AppointmentOut)
+def doctor_cancel_appointment(doctor_id: int, appointment_id: int,
+                              x_role: Optional[str] = Header(default=None)):
+    check_doctor(x_role, doctor_id)
+    appointment = find_appointment(appointment_id)
+    check_own_appointment(appointment, doctor_id)
+    # rule: completed or already cancelled appointments cannot be cancelled
+    if appointment["status"] != "booked":
+        raise HTTPException(status_code=409,
+                            detail="Only a booked appointment can be cancelled")
+    appointment["status"] = "cancelled"
+    save_data(APPOINTMENT_FILE, appointments)
+    return appointment
+
+
+# ---------- DOCTOR: SCHEDULE ----------
+@app.get("/doctor/{doctor_id}/schedule", response_model=list[AppointmentOut])
+def doctor_schedule(doctor_id: int,
+                    x_role: Optional[str] = Header(default=None),
+                    today: Optional[str] = None):
+    # booked appointments from today onwards, earliest first
+    check_doctor(x_role, doctor_id)
+    today_date = get_today(today)
+    result = []
+    for a in appointments:
+        if a["doctor_id"] != doctor_id or a["status"] != "booked":
+            continue
+        if date.fromisoformat(a["date"]) >= today_date:
+            result.append(a)
+    result.sort(key=lambda a: (a["date"], a["time"]))
+    return result
+
+
+# ---------- DOCTOR: PATIENTS ----------
+@app.get("/doctor/{doctor_id}/patients")
+def doctor_patients(doctor_id: int,
+                    x_role: Optional[str] = Header(default=None)):
+    # every patient who has an appointment with this doctor, with counts
+    check_doctor(x_role, doctor_id)
+    result = []
+    for p in patients:
+        completed = 0
+        booked = 0
+        for a in appointments:
+            if a["doctor_id"] == doctor_id and a["patient_id"] == p["id"]:
+                if a["status"] == "completed":
+                    completed += 1
+                elif a["status"] == "booked":
+                    booked += 1
+        if completed > 0 or booked > 0:
+            result.append({
+                "patient_id": p["id"],
+                "name": p["name"],
+                "phone": p["phone"],
+                "completed_count": completed,
+                "booked_count": booked,
+            })
+    return result
+
+
+# ---------- DOCTOR: REPORT ----------
+@app.get("/doctor/{doctor_id}/stats")
+def doctor_stats(doctor_id: int,
+                 x_role: Optional[str] = Header(default=None)):
+    check_doctor(x_role, doctor_id)
+    booked = 0
+    completed = 0
+    cancelled = 0
+    earnings = 0
+    patient_ids = []
+    for a in appointments:
+        if a["doctor_id"] != doctor_id:
+            continue
+        if a["status"] == "booked":
+            booked += 1
+        elif a["status"] == "completed":
+            completed += 1
+            earnings += a["fee"]  # fee copied into the appointment
+        else:
+            cancelled += 1
+        if a["status"] != "cancelled" and a["patient_id"] not in patient_ids:
+            patient_ids.append(a["patient_id"])
+    return {
+        "doctor_id": doctor_id,
+        "booked": booked,
+        "completed": completed,
+        "cancelled": cancelled,
+        "total_earnings": earnings,
+        "unique_patients": len(patient_ids),
+    }
+>>>>>>> Stashed changes
