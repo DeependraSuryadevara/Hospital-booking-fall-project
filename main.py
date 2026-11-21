@@ -184,13 +184,9 @@ def doctor_has_booked_appointments(doctor_id):
             return True
     return False
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-# ---------- HOSPITAL (only one) ----------
+#HOSPITAL
 @app.get("/hospital")
-def get_hospital(x_role: str = Header(default=None)):
+def get_hospital(x_role: str):
     check_admin(x_role)
     booked = 0
     for a in appointments:
@@ -206,11 +202,9 @@ def get_hospital(x_role: str = Header(default=None)):
         "booked_appointments": booked,
     }
 
-
-# ---------- DOCTORS ----------
 @app.get("/doctors", response_model=list[DoctorOut])
-def list_doctors(x_role: str = Header(default=None),
-                 speciality: str = Query(default=None)):
+def list_doctors(x_role: str ,
+                 speciality: str):
     check_admin(x_role)
     result = []
     for d in doctors:
@@ -257,7 +251,7 @@ def remove_doctor(doctor_id: int, x_role: str = Header(default=None)):
     save_data(DOCTOR_FILE, doctors)
 
 
-# ---------- PATIENTS (customer data) ----------
+#PATIENTS
 @app.get("/patients", response_model=list[PatientOut])
 def list_patients(x_role: str = Header(default=None)):
     check_admin(x_role)
@@ -269,11 +263,10 @@ def get_patient(patient_id: int, x_role: str = Header(default=None)):
     check_admin(x_role)
     return find_patient(patient_id)
 
-
-# ---------- HISTORY ----------
-# status=booked    -> appointed, patient has not met the doctor yet
-# status=completed -> appointed and already met
-# status=cancelled -> cancelled
+#HISTORY
+#status=booked    -> appointed, patient has not met the doctor yet
+#status=completed -> appointed and already met
+#status=cancelled -> cancelled
 @app.get("/appointments", response_model=list[AppointmentOut])
 def list_appointments(x_role: str = Header(default=None),
                       status: str = Query(default=None),
@@ -288,7 +281,6 @@ def list_appointments(x_role: str = Header(default=None),
             continue
         result.append(a)
     return result
-
 
 @app.get("/patients/{patient_id}/history")
 def patient_history(patient_id: int,
@@ -316,7 +308,6 @@ def patient_history(patient_id: int,
         "cancelled": cancelled,
     }
 
-
 @app.get("/history")
 def all_patients_history(x_role: str = Header(default=None)):
     check_admin(x_role)
@@ -338,16 +329,10 @@ def all_patients_history(x_role: str = Header(default=None)):
         })
     return result
 
-
-# ============================================================
-# DOCTOR PART
-# ============================================================
-
-# ---------- DOCTOR: PROFILE ----------
+#DOCTOR
 @app.get("/doctor/{doctor_id}/profile", response_model=DoctorOut)
 def doctor_profile(doctor_id: int, x_role: str = Header(default=None)):
     return check_doctor(x_role, doctor_id)
-
 
 @app.patch("/doctor/{doctor_id}/fee", response_model=DoctorOut)
 def doctor_change_fee(doctor_id: int, body: FeeIn,
@@ -357,8 +342,6 @@ def doctor_change_fee(doctor_id: int, body: FeeIn,
     save_data(DOCTOR_FILE, doctors)
     return doctor
 
-
-# ---------- DOCTOR: APPOINTMENTS ----------
 @app.get("/doctor/{doctor_id}/appointments", response_model=list[AppointmentOut])
 def doctor_appointments(doctor_id: int,
                         x_role: str = Header(default=None),
@@ -376,7 +359,6 @@ def doctor_appointments(doctor_id: int,
             continue
         result.append(a)
     return result
-
 
 @app.patch("/doctor/{doctor_id}/appointments/{appointment_id}/complete",
            response_model=AppointmentOut)
@@ -396,7 +378,6 @@ def doctor_complete_appointment(doctor_id: int, appointment_id: int,
     save_data(APPOINTMENT_FILE, appointments)
     return appointment
 
-
 @app.patch("/doctor/{doctor_id}/appointments/{appointment_id}/cancel",
            response_model=AppointmentOut)
 def doctor_cancel_appointment(doctor_id: int, appointment_id: int,
@@ -411,8 +392,6 @@ def doctor_cancel_appointment(doctor_id: int, appointment_id: int,
     save_data(APPOINTMENT_FILE, appointments)
     return appointment
 
-
-# ---------- DOCTOR: SCHEDULE ----------
 @app.get("/doctor/{doctor_id}/schedule", response_model=list[AppointmentOut])
 def doctor_schedule(doctor_id: int,
                     x_role: str = Header(default=None),
@@ -429,8 +408,6 @@ def doctor_schedule(doctor_id: int,
     result.sort(key=lambda a: (a["date"], a["time"]))
     return result
 
-
-# ---------- DOCTOR: PATIENTS ----------
 @app.get("/doctor/{doctor_id}/patients")
 def doctor_patients(doctor_id: int, x_role: str = Header(default=None)):
     check_doctor(x_role, doctor_id)
@@ -454,8 +431,6 @@ def doctor_patients(doctor_id: int, x_role: str = Header(default=None)):
             })
     return result
 
-
-# ---------- DOCTOR: REPORT ----------
 @app.get("/doctor/{doctor_id}/stats")
 def doctor_stats(doctor_id: int, x_role: str = Header(default=None)):
     check_doctor(x_role, doctor_id)
