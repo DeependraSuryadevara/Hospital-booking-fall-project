@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "name": "Dr. Anita Rao",
+    "speciality": "Cardiology",
+    "fee": 800,
+    "hospital_id": 1
+  },
+  {
+    "id": 2,
+    "name": "Dr. Ravi Kumar",
+    "speciality": "Orthopedics",
+    "fee": 600,
+    "hospital_id": 1
+  },
+  {
+    "id": 3,
+    "name": "Dr. Sneha Iyer",
+    "speciality": "Pediatrics",
+    "fee": 500,
+    "hospital_id": 2
+  }
+]
