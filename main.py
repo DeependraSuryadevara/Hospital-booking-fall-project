@@ -348,11 +348,6 @@ def all_patients_history(x_role: str | None = Header(default=None)):
     return result
 
 #Doctor Part
-#Doctor-Profile
-@app.get("/doctor/{doctor_id}/profile", response_model=DoctorOut)
-def doctor_profile(doctor_id: int, x_role: str | None = Header(default=None)):
-    return check_doctor(x_role, doctor_id)
-
 @app.patch("/doctor/{doctor_id}/fee", response_model=DoctorOut)
 def doctor_change_fee(doctor_id: int, body: FeeIn,
                       x_role: str | None = Header(default=None)):
@@ -510,7 +505,6 @@ def patient_slot_taken(patient_id, date, time):
                 and a["time"] == time and a["status"] == "booked"):
             return True
     return False
-
 
 #Patient-profile
 @app.get("/patient/{patient_id}/profile", response_model=PatientOut)
