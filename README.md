@@ -1,37 +1,67 @@
-# Library Management API
+# Hospital Booking API
 
-A complete small Python API project: books, members, loans, two roles (librarian and member),
-rules (borrow limit, loan period, fines) and data saved in JSON files. No database.
+A FastAPI backend for booking hospital appointments, with three role-based parts: **Admin**, **Doctor** and **Patient**. Data is stored in JSON files, so no database setup is needed.
 
-## Run
-    pip install -r requirements.txt
-    uvicorn main:app --reload
-Open http://127.0.0.1:8000/docs
+## Setup
 
-The first start creates `books.json`, `members.json` and `loans.json` next to `main.py`.
-**Clean start:** stop the server, delete those three files, start the server.
+```bash
+pip install fastapi uvicorn
+uvicorn main:app --reload
+```
 
-## Roles
-Send a header `X-Role: librarian` or `X-Role: member` (in /docs, type it into the `x-role` box).
-No header or an unknown role gives 401; a known role that is not allowed gives 403.
-`GET /health`, `GET /books` and `GET /books/{id}` need no role.
+Replace `main` with your file's name. Interactive docs are at `http://127.0.0.1:8000/docs`.
 
-## Rules
-Loan = 14 days. A member holds at most 3 books. No second copy of the same book for one member.
-A copy must be free. Late return = Rs 2 per late day. No deleting a book on loan or a member holding books.
-(Constants at the top of `main.py`.)
+On first run, `hospitals.json`, `doctors.json`, `patients.json` and `appointments.json` are created next to the code with starter data. Delete a file to reset it.
 
-## Testing
-1. Clean start (see above).
-2. Follow the happy-path and break-it tables in the Project Guide, Section 5, in /docs.
-3. Or run the automatic checks (needs a clean start): `python check_library.py`
-   (66 checks; optional argument: server URL, e.g. `python check_library.py http://127.0.0.1:8010`)
-4. Restart test by hand: stop the server, start it, check `GET /books` and `GET /loans` still show your data.
+## Authentication
 
-`?today=YYYY-MM-DD` on borrow, return, `GET /loans` and `GET /stats` pretends today is that date,
-so late returns and overdue loans can be tested without waiting.
+There is no login. Every request sends a role in the `X-Role` header:
 
-## Files
-- `main.py` - the whole API, five sections: settings, storage, models, helpers, endpoints
-- `check_library.py` - automatic test checklist
-- `requirements.txt`, `.gitignore`
+| Role | Access |
+|------|--------|
+| `admin` | Hospitals, doctors, patients, appointments, history |
+| `doctor` | Own fee, appointments, schedule, patients, stats |
+| `patient` | Own profile, search, booking, cancelling |
+
+Errors: `401` missing or invalid role, `403` role not allowed, `404` not found, `409` rule conflict, `422` invalid input.
+
+## Endpoints
+
+**Admin**
+- `GET/POST /hospitals`, `GET/DELETE /hospitals/{id}`
+- `GET/POST /doctors`, `GET/DELETE /doctors/{id}`
+- `GET /patients`, `GET /patients/{id}`
+- `GET /appointments` (filter by `status`, `doctor_id`)
+- `GET /patients/{id}/history`, `GET /history`
+
+**Doctor** (`/doctor/{doctor_id}/...`)
+- `PATCH /fee` change consultation fee
+- `GET /appointments` (filter by `status`, `date`)
+- `PATCH /appointments/{id}/complete`, `PATCH /appointments/{id}/cancel`
+- `GET /schedule` upcoming booked appointments
+- `GET /patients`, `GET /stats`
+
+**Patient** (`/patient/{patient_id}/...`)
+- `GET /profile`
+- `GET /hospitals`, `GET /doctors` (filter by `city`, `speciality`, `hospital_id`)
+- `POST /appointments` book, `GET /appointments` list
+- `PATCH /appointments/{id}/cancel`
+
+## Business Rules
+
+- A hospital cannot be deleted while it has doctors.
+- A doctor cannot be deleted while they have booked appointments.
+- No double booking: a doctor or a patient cannot have two booked appointments at the same date and time.
+- Past dates cannot be booked, and future appointments cannot be completed.
+- The doctor's fee is copied into the appointment when booked, so later fee changes do not affect old appointments.
+- Appointment statuses: `booked`, `completed`, `cancelled`.
+
+## Testing Tip
+
+Endpoints that depend on the current date accept `?today=YYYY-MM-DD` to simulate a different date.
+
+Example:
+
+```bash
+curl -H "X-Role: admin" http://127.0.0.1:8000/hospitals
+```
