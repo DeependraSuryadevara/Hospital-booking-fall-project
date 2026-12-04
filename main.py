@@ -119,14 +119,14 @@ class AppointmentOut(BaseModel):
     fee: int
 
 #Helper functions
-def check_role(x_role, allowed):
+def check_role(role, allowed):
     #401 if role is missing and 403 if role is not allowed
-    if x_role is None or x_role not in VALID_ROLES:
+    if role is None or role not in VALID_ROLES:
         raise HTTPException(status_code=401,
                             detail="Send the header X-Role with a valid role")
-    if x_role not in allowed:
+    if role not in allowed:
         raise HTTPException(status_code=403,
-                            detail="The role '" + x_role + "' is not allowed to do this")
+                            detail="The role '" + role + "' is not allowed to do this")
 
 def find_hospital(hospital_id):
     for h in hospitals:

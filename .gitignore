@@ -1,2 +1,3 @@
 # data files are created by the program on first run
 __pycache__/
+.venv
