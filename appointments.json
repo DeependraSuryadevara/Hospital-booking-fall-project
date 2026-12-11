@@ -14,7 +14,7 @@
     "patient_id": 1,
     "date": "2026-12-05",
     "time": "11:00",
-    "status": "booked",
+    "status": "completed",
     "fee": 600
   },
   {
@@ -23,7 +23,34 @@
     "patient_id": 2,
     "date": "2026-12-06",
     "time": "09:30",
-    "status": "booked",
+    "status": "cancelled",
     "fee": 500
+  },
+  {
+    "id": 4,
+    "doctor_id": 1,
+    "patient_id": 2,
+    "date": "2027-01-10",
+    "time": "10:00",
+    "status": "booked",
+    "fee": 800
+  },
+  {
+    "id": 5,
+    "doctor_id": 4,
+    "patient_id": 1,
+    "date": "2027-01-10",
+    "time": "11:00",
+    "status": "cancelled",
+    "fee": 700
+  },
+  {
+    "id": 6,
+    "doctor_id": 4,
+    "patient_id": 1,
+    "date": "2027-01-10",
+    "time": "11:00",
+    "status": "cancelled",
+    "fee": 700
   }
 ]
