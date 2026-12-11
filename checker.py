@@ -1,34 +1,11 @@
-"""
-check_hospital.py  -  runs the whole test checklist against a RUNNING Hospital Booking API
-==========================================================================================
-You do NOT need to understand every line of this file. It does by machine what
-you would otherwise do by hand in /docs: send a request, and compare the status
-code (and sometimes the reply) with what we expect.
-
-HOW TO USE IT
-    1. Stop the server. In the folder that holds main.py, delete hospitals.json,
-       doctors.json, patients.json and appointments.json (the script needs a
-       CLEAN start), then start the server again:
-            uvicorn main:app
-    2. In a second terminal (once):   pip install requests
-    3. Run:                           python check_hospital.py
-       To test a server on another port:  python check_hospital.py http://127.0.0.1:8010
-    4. Every line says PASS or FAIL. To run it again, repeat from step 1.
-
-The restart test cannot be automated here. Do it by hand at the end:
-stop the server, start it again, and call GET /hospitals and GET /appointments
-with the header X-Role: admin.
-"""
 import sys
 from datetime import date, timedelta
-
 import requests
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 ADMIN = {"X-Role": "admin"}
 DOC = {"X-Role": "doctor"}
 PAT = {"X-Role": "patient"}
-
 passed = 0
 failed = 0
 def check(name, response, expected_status, test=None):
@@ -52,22 +29,17 @@ def check(name, response, expected_status, test=None):
 def get(path, headers=None):
     return requests.get(BASE + path, headers=headers)
 
-
 def post(path, body=None, headers=None):
     return requests.post(BASE + path, json=body, headers=headers)
-
 
 def patch(path, body=None, headers=None):
     return requests.patch(BASE + path, json=body, headers=headers)
 
-
 def delete(path, headers=None):
     return requests.delete(BASE + path, headers=headers)
 
-
 def ids(items):
     return [x["id"] for x in items]
-
 
 # New bookings are made 30 days from the real today, so they are always in the future.
 today = date.today()
@@ -77,7 +49,7 @@ YESTERDAY = (today - timedelta(days=1)).isoformat()
 # Tests about them pretend that "today" is a fixed date with ?today=.
 BEFORE_START = "2026-12-01"
 
-# ---------------------------------------------------------------- clean start?
+#clean start
 try:
     start_hospitals = get("/hospitals", ADMIN).json()
     start_doctors = get("/doctors", ADMIN).json()
