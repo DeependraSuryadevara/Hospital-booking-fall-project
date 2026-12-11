@@ -31,8 +31,6 @@ PAT = {"X-Role": "patient"}
 
 passed = 0
 failed = 0
-
-
 def check(name, response, expected_status, test=None):
     """Compare the status code, and (if `test` is given) the reply body."""
     global passed, failed

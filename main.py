@@ -3,7 +3,7 @@ import os
 import datetime
 from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
-app = FastAPI(title="Hospital Booking API - Admin, Doctor and Patient parts")
+app = FastAPI(title="Apollo Services")
 VALID_ROLES = ["patient", "doctor", "admin"]
 VALID_STATUSES_PATTERN = "^(booked|completed|cancelled)$"
 
